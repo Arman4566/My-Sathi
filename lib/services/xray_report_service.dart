@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/xray_report.dart';
@@ -49,27 +48,18 @@ class XrayReportService {
     String? patientId,
   }) async {
     final headers = await _authHeaders();
-    // The backend now waits up to ~170s (waking an idle free-tier model
-    // service and retrying if it's busy), so the app must wait longer
-    // than that — the old 90s limit gave up before the backend did.
-    final http.Response res;
-    try {
-      res = await http
-          .post(
-            Uri.parse('$_baseUrl/api/xray-reports/analyze'),
-            headers: headers,
-            body: jsonEncode({
-              'imageBase64': base64Encode(imageBytes),
-              'mimeType': mimeType,
-              'patientName': patientName,
-              'patientId': patientId,
-            }),
-          )
-          .timeout(const Duration(seconds: 185));
-    } on TimeoutException {
-      throw Exception('The X-ray AI service is taking too long (it may be waking up). '
-          'Please wait a minute and try again.');
-    }
+    final res = await http
+        .post(
+          Uri.parse('$_baseUrl/api/xray-reports/analyze'),
+          headers: headers,
+          body: jsonEncode({
+            'imageBase64': base64Encode(imageBytes),
+            'mimeType': mimeType,
+            'patientName': patientName,
+            'patientId': patientId,
+          }),
+        )
+        .timeout(const Duration(seconds: 90));
 
     if (res.statusCode != 200) {
       throw Exception(_extractErrorMessage(res, 'Could not generate the report (${res.statusCode}).'));
@@ -86,7 +76,7 @@ class XrayReportService {
 
   Future<List<XrayReport>> listReports() async {
     final headers = await _authHeaders();
-    final res = await http.get(Uri.parse('$_baseUrl/api/xray-reports'), headers: headers);
+    final res = await http.get(Uri.parse('$_baseUrl/api/xray-reports'), headers: headers).timeout(const Duration(seconds: 45));
     if (res.statusCode != 200) {
       throw Exception(_extractErrorMessage(res, 'Could not load your reports (${res.statusCode}).'));
     }
@@ -96,7 +86,7 @@ class XrayReportService {
 
   Future<List<int>> downloadPdf(String id) async {
     final headers = await _authHeaders();
-    final res = await http.get(Uri.parse('$_baseUrl/api/xray-reports/$id/pdf'), headers: headers);
+    final res = await http.get(Uri.parse('$_baseUrl/api/xray-reports/$id/pdf'), headers: headers).timeout(const Duration(seconds: 60));
     if (res.statusCode != 200) {
       throw Exception(_extractErrorMessage(res, 'Could not download this report (${res.statusCode}).'));
     }
@@ -105,6 +95,6 @@ class XrayReportService {
 
   Future<void> deleteReport(String id) async {
     final headers = await _authHeaders();
-    await http.delete(Uri.parse('$_baseUrl/api/xray-reports/$id'), headers: headers);
+    await http.delete(Uri.parse('$_baseUrl/api/xray-reports/$id'), headers: headers).timeout(const Duration(seconds: 45));
   }
 }

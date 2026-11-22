@@ -174,6 +174,8 @@ which lives in `backend/server.js` — never inside the app. Until deployed:
    - `EMAIL_USER` / `EMAIL_PASS` = optional, for forgot-password emails to
      actually send (see below) — leave blank during testing; reset codes
      will just print to Render's logs instead.
+   - `GOOGLE_MAPS_API_KEY` = optional, only needed for the "Find nearby
+     doctors" feature — see below.
 7. Deploy. Render gives you a URL like `https://sathi-backend.onrender.com`.
 8. Open `lib/services/ai_backend_service.dart` and replace:
    ```dart
@@ -185,24 +187,26 @@ which lives in `backend/server.js` — never inside the app. Until deployed:
 (Free-tier Render services "sleep" after inactivity — the first request
 after a while can take 20–30 seconds. Normal, not a bug.)
 
-### "Find nearby doctors"
+### Setting up "Find nearby doctors" (optional)
 
 Lets a patient describe how they're feeling (or pick a specialty
-directly) and see nearby doctors/clinics/hospitals, using their phone's
-GPS location. This looks results up from **OpenStreetMap** via the free
-Overpass API — no API key, account, or billing setup needed, so there's
-nothing to configure for this feature.
+directly) and see nearby doctors — filtered to ones with a good rating
+and enough reviews to trust, using their phone's GPS location:
 
-Because it's OSM data rather than Google Places, there's no rating or
-review count (OSM doesn't have that data) — results are instead sorted
-by distance from the patient, closest first, with a bias toward places
-whose OSM tags actually match the requested specialty. Coverage and
-detail (phone numbers, addresses, open/closed status) depend on how
-thoroughly each area has been mapped in OpenStreetMap, so it may be
-sparser than Google Places in some regions.
+1. In [Google Cloud Console](https://console.cloud.google.com), create/select
+   a project and enable the **Places API**.
+2. Create an API key under APIs & Services → Credentials, and restrict it
+   to the Places API for safety.
+3. Set `GOOGLE_MAPS_API_KEY` in the backend's environment (see step 6
+   above). Optional: tune `DOCTOR_MIN_RATING` / `DOCTOR_MIN_REVIEWS` (see
+   `.env.example`) — these control what counts as "good reviews /
+   experienced" before a doctor is shown at all.
+4. The specialist-matching step reuses the same Gemini client/quota as
+   the rest of the app (see `backend/ai.js`) — no extra AI setup needed.
 
-The specialist-matching step reuses the same Gemini client/quota as the
-rest of the app (see `backend/ai.js`) — no extra AI setup needed.
+Without `GOOGLE_MAPS_API_KEY` set, the "Find doctors" button still opens
+but shows a clear setup error instead of results — every other feature
+keeps working normally.
 
 ### Setting up the AI phone-call booking feature (optional)
 

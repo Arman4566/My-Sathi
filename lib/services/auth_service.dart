@@ -33,7 +33,7 @@ class AuthService {
       Uri.parse('$_baseUrl/api/auth/signup'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'name': name, 'email': email, 'password': password}),
-    );
+    ).timeout(const Duration(seconds: 45));
 
     if (res.statusCode == 409) {
       throw Exception('An account with this email already exists.');
@@ -54,7 +54,7 @@ class AuthService {
       Uri.parse('$_baseUrl/api/auth/login'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'email': email, 'password': password}),
-    );
+    ).timeout(const Duration(seconds: 45));
 
     if (res.statusCode == 401) {
       throw Exception('Incorrect email or password.');
@@ -75,7 +75,7 @@ class AuthService {
       Uri.parse('$_baseUrl/api/auth/forgot-password'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'email': email}),
-    );
+    ).timeout(const Duration(seconds: 45));
     if (res.statusCode != 200) {
       throw Exception('Something went wrong. Please try again.');
     }
@@ -90,7 +90,7 @@ class AuthService {
       Uri.parse('$_baseUrl/api/auth/reset-password'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'token': code, 'newPassword': newPassword}),
-    );
+    ).timeout(const Duration(seconds: 45));
     if (res.statusCode != 200) {
       throw Exception('That code is invalid or has expired.');
     }
@@ -136,7 +136,7 @@ class AuthService {
         'allergies': updated.allergies,
         'chronicConditions': updated.chronicConditions,
       }),
-    );
+    ).timeout(const Duration(seconds: 45));
 
     if (res.statusCode != 200) {
       throw Exception('Could not save changes. Please try again.');

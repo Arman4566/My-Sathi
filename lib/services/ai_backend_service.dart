@@ -9,7 +9,7 @@ import '../models/interaction_check.dart';
 /// chatbot_screen.dart. Same "AI suggests, human confirms" pattern used
 /// for prescription scanning.
 class ChatAction {
-  final String type; // 'add_medicine' | 'add_appointment' | 'find_documents'
+  final String type; // 'add_medicine' | 'add_appointment'
   final Map<String, dynamic> data;
 
   ChatAction({required this.type, required this.data});
@@ -22,12 +22,7 @@ class ChatAction {
 class ChatResponse {
   final String reply;
   final ChatAction? action;
-
-  /// True when the assistant said it wasn't sure of its answer. The chat
-  /// screen uses this to guarantee the patient is told to consult their
-  /// doctor/physician, even if the model's wording didn't say so.
-  final bool uncertain;
-  ChatResponse({required this.reply, this.action, this.uncertain = false});
+  ChatResponse({required this.reply, this.action});
 }
 
 /// This talks to YOUR OWN backend server — never directly to an LLM
@@ -47,7 +42,7 @@ class AiBackendService {
   // Replace with your deployed backend URL. Shared by auth_service.dart
   // and cloud_sync_service.dart too, so there's only one place to update
   // after deploying.
-  static const String baseUrl = 'https://YOUR-BACKEND-URL.example.com';
+  static const String baseUrl = 'https://my-sathi3.onrender.com';
   static const String _baseUrl = baseUrl;
 
   /// Backend error responses may include a friendlier `message` (e.g. for
@@ -68,7 +63,7 @@ class AiBackendService {
       Uri.parse('$_baseUrl/api/parse-prescription'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'rawText': rawText}),
-    );
+    ).timeout(const Duration(seconds: 60));
 
     if (res.statusCode != 200) {
       throw Exception(_extractErrorMessage(
@@ -117,7 +112,7 @@ class AiBackendService {
         'reportContext': reportContext,
         'language': language,
       }),
-    );
+    ).timeout(const Duration(seconds: 60));
 
     if (res.statusCode != 200) {
       throw Exception(
@@ -127,7 +122,6 @@ class AiBackendService {
     final data = jsonDecode(res.body) as Map<String, dynamic>;
     return ChatResponse(
       reply: data['reply'] as String,
-      uncertain: data['uncertain'] == true,
       action: data['action'] != null
           ? ChatAction.fromJson(data['action'] as Map<String, dynamic>)
           : null,
@@ -151,7 +145,7 @@ class AiBackendService {
       Uri.parse('$_baseUrl/api/summarize-report'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'rawText': rawText}),
-    );
+    ).timeout(const Duration(seconds: 60));
 
     if (res.statusCode != 200) {
       throw Exception(_extractErrorMessage(
@@ -160,20 +154,9 @@ class AiBackendService {
 
     final data = jsonDecode(res.body) as Map<String, dynamic>;
     final valuesList = (data['values'] as List?) ?? [];
-    // Date printed on the report itself (null if the AI couldn't find
-    // one). Ignored if unparseable or in the future.
-    DateTime? reportDate;
-    final rawDate = data['reportDate'];
-    if (rawDate is String) {
-      reportDate = DateTime.tryParse(rawDate.trim());
-      if (reportDate != null && reportDate.isAfter(DateTime.now())) {
-        reportDate = null;
-      }
-    }
     return ReportAnalysis(
       summary: data['summary'] as String? ?? '',
       values: valuesList.cast<Map<String, dynamic>>(),
-      reportDate: reportDate,
     );
   }
 
@@ -198,7 +181,7 @@ class AiBackendService {
         'scanType': scanType,
         'notes': notes,
       }),
-    );
+    ).timeout(const Duration(seconds: 60));
 
     if (res.statusCode != 200) {
       throw Exception(
@@ -235,7 +218,7 @@ class AiBackendService {
         'newMedicines': newMedicines,
         'currentMedicines': currentMedicines,
       }),
-    );
+    ).timeout(const Duration(seconds: 60));
 
     if (res.statusCode != 200) {
       throw Exception(_extractErrorMessage(
@@ -276,7 +259,7 @@ class AiBackendService {
         'chronicConditions': chronicConditions,
         'medicines': medicines,
       }),
-    );
+    ).timeout(const Duration(seconds: 60));
 
     if (res.statusCode != 200) {
       throw Exception(_extractErrorMessage(
@@ -305,11 +288,7 @@ class EmergencyCardResult {
 class ReportAnalysis {
   final String summary;
   final List<Map<String, dynamic>> values;
-
-  /// Date printed on the report (not upload time); null if not found.
-  final DateTime? reportDate;
-  ReportAnalysis(
-      {required this.summary, required this.values, this.reportDate});
+  ReportAnalysis({required this.summary, required this.values});
 }
 
 /// Result of "Sathi AI Scan Insight" (see analyzeScan above). Intentionally

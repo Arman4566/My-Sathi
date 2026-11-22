@@ -290,7 +290,8 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    TextButton.icon(
+                    Flexible(
+                    child: TextButton.icon(
                       icon: const Icon(Icons.event),
                       label: Text(endDate == null
                           ? AppText.t('no_end_date', lang)
@@ -304,6 +305,7 @@ class _MedicineListScreenState extends State<MedicineListScreen> {
                         );
                         if (picked != null) setStateDialog(() => endDate = picked);
                       },
+                    ),
                     ),
                     if (endDate != null)
                       IconButton(

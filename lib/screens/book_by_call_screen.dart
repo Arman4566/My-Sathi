@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../models/appointment.dart';
 import '../models/appointment_call.dart';
 import '../services/appointment_call_service.dart';
+import '../services/error_text.dart';
 import '../services/auth_service.dart';
 import '../services/database_service.dart';
 
@@ -157,7 +158,7 @@ class _BookByCallScreenState extends State<BookByCallScreen> {
       setState(() => _call = call);
       _startPolling();
     } catch (e) {
-      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       setState(() => _starting = false);
     }
@@ -184,7 +185,7 @@ class _BookByCallScreenState extends State<BookByCallScreen> {
       );
       setState(() => _call = call);
     } catch (e) {
-      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       setState(() => _starting = false);
     }
@@ -200,7 +201,7 @@ class _BookByCallScreenState extends State<BookByCallScreen> {
       final updated = await AppointmentCallService.instance.sendSimulatedReply(current.id, text);
       if (mounted) setState(() => _call = updated);
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _sendingReply = false);
     }
@@ -475,7 +476,9 @@ class _BookByCallScreenState extends State<BookByCallScreen> {
                     children: [
                       Icon(Icons.info_outline, size: 16, color: Colors.amber),
                       SizedBox(width: 6),
-                      Text('Simulated \u2014 no real call was placed', style: TextStyle(fontSize: 12)),
+                      Flexible(
+                        child: Text('Simulated \u2014 no real call was placed', style: TextStyle(fontSize: 12)),
+                      ),
                     ],
                   ),
                 ),

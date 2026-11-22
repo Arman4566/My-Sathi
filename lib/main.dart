@@ -61,6 +61,14 @@ class PatientCareApp extends StatelessWidget {
       title: 'Sathi',
       debugShowCheckedModeBanner: false,
       themeMode: settings.themeMode,
+      // Respect the user's font size, but cap it: at the largest Android
+      // settings a few fixed-size layouts (cards, dialogs, buttons) would
+      // otherwise overflow.
+      builder: (context, child) => MediaQuery.withClampedTextScaling(
+        minScaleFactor: 0.85,
+        maxScaleFactor: 1.3,
+        child: child ?? const SizedBox.shrink(),
+      ),
       // Every screen should read colors from Theme.of(context) rather than
       // hardcoding Colors.white / a fixed hex background — that's what
       // makes dark mode apply consistently across the whole app instead

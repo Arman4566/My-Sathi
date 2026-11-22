@@ -12,3 +12,8 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# JVM crash dumps and Kotlin daemon error logs
+hs_err_pid*.log
+/.kotlin/
+*.iml

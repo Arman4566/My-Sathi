@@ -67,7 +67,7 @@ class AppointmentCallService {
         'notes': notes,
         if (scheduledAt != null) 'scheduledAt': scheduledAt.toUtc().toIso8601String(),
       }),
-    );
+    ).timeout(const Duration(seconds: 45));
 
     if (res.statusCode == 503) {
       throw Exception(_extractErrorMessage(
@@ -87,7 +87,7 @@ class AppointmentCallService {
     final res = await http.get(
       Uri.parse('$_baseUrl/api/appointment-calls/$id'),
       headers: headers,
-    );
+    ).timeout(const Duration(seconds: 45));
     if (res.statusCode != 200) {
       throw Exception(_extractErrorMessage(res, 'Could not load call status.'));
     }
@@ -100,7 +100,7 @@ class AppointmentCallService {
     final res = await http.get(
       Uri.parse('$_baseUrl/api/appointment-calls'),
       headers: headers,
-    );
+    ).timeout(const Duration(seconds: 45));
     if (res.statusCode != 200) {
       throw Exception(_extractErrorMessage(res, 'Could not load call history.'));
     }
@@ -115,7 +115,7 @@ class AppointmentCallService {
     final res = await http.delete(
       Uri.parse('$_baseUrl/api/appointment-calls/$id'),
       headers: headers,
-    );
+    ).timeout(const Duration(seconds: 45));
     if (res.statusCode != 200) {
       throw Exception(_extractErrorMessage(res, 'Could not cancel the call.'));
     }
@@ -142,7 +142,7 @@ class AppointmentCallService {
         'patientName': patientName,
         'notes': notes,
       }),
-    );
+    ).timeout(const Duration(seconds: 45));
     if (res.statusCode != 200) {
       throw Exception(
           _extractErrorMessage(res, 'Could not start the simulation (${res.statusCode}).'));
@@ -159,7 +159,7 @@ class AppointmentCallService {
       Uri.parse('$_baseUrl/api/appointment-calls/$id/simulate-reply'),
       headers: headers,
       body: jsonEncode({'text': text}),
-    );
+    ).timeout(const Duration(seconds: 45));
     if (res.statusCode != 200) {
       throw Exception(_extractErrorMessage(res, 'Could not send that reply.'));
     }

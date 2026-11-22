@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/xray_report.dart';
 import '../services/xray_report_service.dart';
+import '../services/error_text.dart';
 import '../services/auth_service.dart';
 import '../services/database_service.dart';
 import '../services/local_file_storage_service.dart';
@@ -135,9 +136,9 @@ class _XrayReportScreenState extends State<XrayReportScreen> {
           ));
       _loadPastReports();
     } catch (e) {
-      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -175,7 +176,7 @@ class _XrayReportScreenState extends State<XrayReportScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+            .showSnackBar(SnackBar(content: Text(friendlyError(e))));
       }
     }
   }
@@ -366,12 +367,14 @@ class _ResultCard extends StatelessWidget {
                 end: Alignment.bottomRight,
               ),
             ),
-            child: Row(
+            child: const Row(
               children: [
-                const Icon(Icons.health_and_safety_outlined, color: Colors.white, size: 28),
-                const SizedBox(width: 10),
-                const Text('Sathi AI Diagnostic Report',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                Icon(Icons.health_and_safety_outlined, color: Colors.white, size: 28),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text('Sathi AI Diagnostic Report',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                ),
               ],
             ),
           ),

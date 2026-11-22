@@ -28,7 +28,8 @@ class _CareContactsScreenState extends State<CareContactsScreen> {
 
   Future<void> _load() async {
     final contacts = await DatabaseService.instance.getCareContacts();
-    if (mounted) setState(() {
+    if (!mounted) return;
+    setState(() {
       _contacts = contacts;
       _loading = false;
     });

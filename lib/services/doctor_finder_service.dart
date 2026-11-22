@@ -89,7 +89,7 @@ class DoctorFinderService {
         if (specialty != null) 'specialty': specialty,
         'radiusMeters': radiusMeters,
       }),
-    );
+    ).timeout(const Duration(seconds: 45));
 
     if (res.statusCode != 200) {
       String message = 'Could not search for doctors right now. Please try again.';
@@ -104,13 +104,9 @@ class DoctorFinderService {
     return DoctorSearchResult.fromJson(data);
   }
 
-  /// Opens directions to [doctor] — OpenStreetMap's own directions page
-  /// when available, otherwise just the map view centered on the place.
+  /// Opens the phone's own Maps app for directions to [doctor].
   Future<bool> openDirections(NearbyDoctor doctor) {
-    final url = (doctor.directionsUrl != null && doctor.directionsUrl!.isNotEmpty)
-        ? doctor.directionsUrl!
-        : doctor.mapsUrl;
-    final uri = Uri.parse(url);
+    final uri = Uri.parse(doctor.mapsUrl);
     return launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 

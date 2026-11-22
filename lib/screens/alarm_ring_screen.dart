@@ -70,6 +70,8 @@ class _AlarmRingScreenState extends State<AlarmRingScreen> {
       for (final id in ids) {
         await DatabaseService.instance.markDoseTaken(id, scheduledFor);
       }
+    } catch (e) {
+      debugPrint('Could not record dose as taken: $e');
     } finally {
       await _dismiss();
     }
@@ -90,11 +92,20 @@ class _AlarmRingScreenState extends State<AlarmRingScreen> {
       child: Scaffold(
         backgroundColor: const Color(0xFF1A1B2E),
         body: SafeArea(
-          child: Padding(
+          // LayoutBuilder + scroll view + IntrinsicHeight keeps the
+          // Spacer-based layout on tall phones, but lets the content
+          // scroll instead of overflowing on short screens, landscape,
+          // split-screen, or when the user has a large system font.
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                const SizedBox(height: 40),
+                const SizedBox(height: 24),
                 Text(timeStr,
                     style: const TextStyle(
                         color: Colors.white54,
@@ -177,6 +188,10 @@ class _AlarmRingScreenState extends State<AlarmRingScreen> {
               ],
             ),
           ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -228,6 +243,7 @@ class _RingingIconState extends State<_RingingIcon>
 void listenForRingingAlarms(GlobalKey<NavigatorState> navigatorKey) {
   Alarm.ringing.listen((alarmSet) async {
     for (final alarmSettings in alarmSet.alarms) {
+      try {
       final meta = await NotificationService.instance.getAlarmMeta(alarmSettings.id);
       final title = meta?['title'] as String? ?? 'Reminder';
       final body = meta?['body'] as String? ?? '';
@@ -261,6 +277,21 @@ void listenForRingingAlarms(GlobalKey<NavigatorState> navigatorKey) {
           fullscreenDialog: true,
         ),
       );
+      } catch (e) {
+        // Still show *something* so a ringing alarm is never silent and
+        // screenless just because reading its metadata failed.
+        debugPrint('Alarm ring handling failed for ${alarmSettings.id}: $e');
+        navigatorKey.currentState?.push(
+          MaterialPageRoute(
+            builder: (_) => AlarmRingScreen(
+              alarmId: alarmSettings.id,
+              title: 'Reminder',
+              body: '',
+            ),
+            fullscreenDialog: true,
+          ),
+        );
+      }
     }
-  });
+  }, onError: (Object e) => debugPrint('Alarm.ringing stream error: $e'));
 }

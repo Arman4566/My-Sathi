@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import '../models/medical_report.dart';
 import '../services/database_service.dart';
+import '../services/error_text.dart';
 import '../services/ai_backend_service.dart';
 import '../services/local_file_storage_service.dart';
 import '../services/settings_service.dart';
@@ -94,9 +95,9 @@ class _ScanAnalysisScreenState extends State<ScanAnalysisScreen> {
       );
       setState(() => _analysis = analysis);
     } catch (e) {
-      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 

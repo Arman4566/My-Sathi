@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/nearby_doctor.dart';
 import '../services/doctor_finder_service.dart';
+import '../services/error_text.dart';
 import '../services/settings_service.dart';
 import '../services/app_text.dart';
 
@@ -69,7 +70,7 @@ class _FindDoctorsScreenState extends State<FindDoctorsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = e.toString().replaceFirst('Exception: ', '');
+        _errorMessage = friendlyError(e);
         _searching = false;
       });
     }
@@ -151,7 +152,7 @@ class _FindDoctorsScreenState extends State<FindDoctorsScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.5),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -211,7 +212,10 @@ class _FindDoctorsScreenState extends State<FindDoctorsScreen> {
       ],
       const SizedBox(height: 4),
       Text(
-        AppText.t('osm_data_note', lang),
+        AppText
+            .t('good_review_filter_note', lang)
+            .replaceFirst('{rating}', result.minRating.toStringAsFixed(1))
+            .replaceFirst('{count}', result.minReviews.toString()),
         style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
       ),
       const SizedBox(height: 14),
@@ -269,8 +273,8 @@ class _FindDoctorsScreenState extends State<FindDoctorsScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
                       color: d.isOpenNow!
-                          ? Colors.green.withOpacity(0.15)
-                          : Colors.grey.withOpacity(0.2),
+                          ? Colors.green.withValues(alpha: 0.15)
+                          : Colors.grey.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -289,17 +293,23 @@ class _FindDoctorsScreenState extends State<FindDoctorsScreen> {
             const SizedBox(height: 4),
             Text(d.specialty,
                 style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 13)),
-            if (d.distanceMeters != null) ...[
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Icon(Icons.social_distance_outlined, size: 16, color: Theme.of(context).hintColor),
-                  const SizedBox(width: 4),
-                  Text(d.distanceLabel,
-                      style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
-                ],
-              ),
-            ],
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Icon(Icons.star_rounded, size: 18, color: Colors.amber),
+                const SizedBox(width: 4),
+                Text(d.rating.toStringAsFixed(1),
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    AppText.t('reviews_count', lang).replaceFirst('{count}', d.reviewCount.toString()),
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
             if (d.address.isNotEmpty) ...[
               const SizedBox(height: 6),
               Row(

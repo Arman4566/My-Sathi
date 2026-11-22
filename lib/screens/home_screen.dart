@@ -215,7 +215,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _quickActionsGrid(BuildContext context, String lang) {
     return Column(
       children: [
-        Row(
+        IntrinsicHeight(
+          child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: _actionButton(
@@ -247,9 +249,12 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ],
+          ),
         ),
         const SizedBox(height: 12),
-        Row(
+        IntrinsicHeight(
+          child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: _actionButton(
@@ -283,9 +288,12 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ],
+          ),
         ),
         const SizedBox(height: 12),
-        Row(
+        IntrinsicHeight(
+          child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: _actionButton(
@@ -297,6 +305,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ],
+          ),
         ),
       ],
     );

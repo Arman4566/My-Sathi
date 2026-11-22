@@ -3,6 +3,7 @@ import 'package:open_file/open_file.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/user_profile.dart';
 import '../services/ai_backend_service.dart';
+import '../services/error_text.dart';
 import '../services/auth_service.dart';
 import '../services/database_service.dart';
 import '../services/local_file_storage_service.dart';
@@ -69,9 +70,9 @@ class _EmergencyCardScreenState extends State<EmergencyCardScreen> {
         _localPdfPath = localPath;
       });
     } catch (e) {
-      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 

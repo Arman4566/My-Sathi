@@ -219,7 +219,8 @@ class _ScanPrescriptionScreenState extends State<ScanPrescriptionScreen> {
                     style: Theme.of(ctx).textTheme.labelLarge),
                 Row(
                   children: [
-                    TextButton.icon(
+                    Flexible(
+                    child: TextButton.icon(
                       icon: const Icon(Icons.event),
                       label: Text(endDate == null
                           ? AppText.t('no_end_date', lang)
@@ -233,6 +234,7 @@ class _ScanPrescriptionScreenState extends State<ScanPrescriptionScreen> {
                         );
                         if (picked != null) setStateDialog(() => endDate = picked);
                       },
+                    ),
                     ),
                     if (endDate != null)
                       IconButton(
