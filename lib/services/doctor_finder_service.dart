@@ -59,37 +59,24 @@ class DoctorFinderService {
     );
   }
 
-  /// [medicalCondition] is free text the patient typed describing how
-  /// they feel — the backend's AI step maps it to one specialist
-  /// category. [specialty] is used instead when the patient tapped a
-  /// quick-pick chip directly; pass only one of the two.
-  Future<DoctorSearchResult> findNearbyDoctors({
-    required double latitude,
-    required double longitude,
-    String? medicalCondition,
-    String? specialty,
-    double radiusMeters = 5000,
-  }) async {
+  /// Shared POST helper: attaches the login token and turns the
+  /// backend's `{message}` error bodies into a thrown [Exception].
+  Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body) async {
     final token = await AuthService.instance.getToken();
     if (token == null) {
       throw Exception('Please log in to search for nearby doctors.');
     }
 
-    final res = await http.post(
-      Uri.parse('$_baseUrl/api/doctors/nearby'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-      body: jsonEncode({
-        'latitude': latitude,
-        'longitude': longitude,
-        if (medicalCondition != null && medicalCondition.trim().isNotEmpty)
-          'medicalCondition': medicalCondition.trim(),
-        if (specialty != null) 'specialty': specialty,
-        'radiusMeters': radiusMeters,
-      }),
-    ).timeout(const Duration(seconds: 45));
+    final res = await http
+        .post(
+          Uri.parse('$_baseUrl$path'),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 45));
 
     if (res.statusCode != 200) {
       String message = 'Could not search for doctors right now. Please try again.';
@@ -99,15 +86,68 @@ class DoctorFinderService {
       } catch (_) {}
       throw Exception(message);
     }
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
 
-    final data = jsonDecode(res.body) as Map<String, dynamic>;
+  /// [medicalCondition] is free text the patient typed describing how
+  /// they feel — the backend's AI step maps it to one specialist
+  /// category. [specialty] is used instead when the patient tapped a
+  /// quick-pick chip directly; pass only one of the two.
+  ///
+  /// [sort], [openNow], [minRating] and [hasPhone] are filters applied
+  /// by the backend (it never lets [minRating] go below its own floor).
+  /// [page] > 0 loads the next batch of results ("Load more").
+  Future<DoctorSearchResult> findNearbyDoctors({
+    required double latitude,
+    required double longitude,
+    String? medicalCondition,
+    String? specialty,
+    double radiusMeters = 5000,
+    DoctorSort sort = DoctorSort.best,
+    bool openNow = false,
+    double? minRating,
+    bool hasPhone = false,
+    int page = 0,
+  }) async {
+    final data = await _post('/api/doctors/nearby', {
+      'latitude': latitude,
+      'longitude': longitude,
+      if (medicalCondition != null && medicalCondition.trim().isNotEmpty)
+        'medicalCondition': medicalCondition.trim(),
+      if (specialty != null) 'specialty': specialty,
+      'radiusMeters': radiusMeters,
+      'sortBy': sort.apiValue,
+      if (openNow) 'openNow': true,
+      if (minRating != null) 'minRating': minRating,
+      if (hasPhone) 'hasPhone': true,
+      if (page > 0) 'page': page,
+    });
     return DoctorSearchResult.fromJson(data);
   }
 
-  /// Opens the phone's own Maps app for directions to [doctor].
+  /// Full weekly hours, website and a few top reviews for one doctor.
+  /// Needs [NearbyDoctor.dataId]; throws if the result didn't have one.
+  Future<DoctorDetails> getDetails(NearbyDoctor doctor) async {
+    final dataId = doctor.dataId;
+    if (dataId == null || dataId.isEmpty) {
+      throw Exception('No extra details are available for this place.');
+    }
+    final data = await _post('/api/doctors/details', {'dataId': dataId});
+    return DoctorDetails.fromJson(data);
+  }
+
+  /// Opens the phone's own Maps app with turn-by-turn directions.
   Future<bool> openDirections(NearbyDoctor doctor) {
-    final uri = Uri.parse(doctor.mapsUrl);
+    final uri = Uri.parse(
+        (doctor.directionsUrl != null && doctor.directionsUrl!.isNotEmpty)
+            ? doctor.directionsUrl!
+            : doctor.mapsUrl);
     return launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  /// Opens the doctor's website in the browser.
+  Future<bool> openWebsite(String url) {
+    return launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   }
 
   /// Opens the phone's dialer pre-filled with [doctor]'s number.

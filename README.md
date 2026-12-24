@@ -8,71 +8,6 @@ system with password recovery.
 
 ---
 
-## 📋 HackIndia submission — start here
-
-### The problem
-Patients managing multiple medicines — especially the elderly, those
-handling chronic conditions, and people in smaller towns without easy
-day-to-day access to a doctor — struggle with three connected problems no
-single existing app solves together: **forgetting or mistiming doses**,
-**fragmented paper/photo health records with no plain-language summary**,
-and **no safe, immediate place to ask a medication question** without
-guessing or waiting days for an appointment.
-
-### Our solution
-Sathi unifies all three: scan a prescription or lab report and get
-AI-structured medicines and a plain-language summary (always shown for
-human confirmation before saving — never auto-trusted); alarm-style
-reminders that adapt to daily or custom schedules and auto-expire when a
-course ends; and a safety-first AI assistant that knows your actual
-medicines, appointments, and reports, can answer real questions about
-your situation, and can propose adding a medicine or appointment through
-conversation — but never saves anything without your explicit
-confirmation. All backed by a real cloud account so your data isn't
-trapped on one phone.
-
-### Tech stack
-- **Frontend**: Flutter (Android), Provider for state management
-- **Local storage**: SQLite (`sqflite`) — offline-first, syncs to cloud in the background
-- **Backend**: Node.js + Express, deployed on Render
-- **Cloud database**: PostgreSQL (Neon/Supabase)
-- **AI**: Google Gemini (`gemini-3.5-flash`, with automatic retry + model fallback on overload)
-- **OCR**: Google ML Kit Text Recognition (on-device)
-- **Auth**: JWT + bcrypt, with email-based password reset
-- **Notifications**: `flutter_local_notifications` with exact-alarm scheduling
-- **Voice input**: `speech_to_text`
-
-### Demo video
-📺 **[Add your demo video link here before submitting]**
-
-### Screenshots
-**[Add 2-3 screenshots here — good candidates: home dashboard, scan-and-confirm flow, chatbot proposing an action, a medicine reminder firing]**
-
-### Try it yourself
-This is a full-stack app (Flutter + Node backend + Postgres + Gemini), so
-a live judge build requires the setup steps below — budget time for that,
-or rely on the demo video for a faster look. If you've deployed the
-backend already, judges only need to install the APK and log in with a
-test account — see `flutter build apk --release` in the setup section
-below, and consider having a pre-populated test account ready (a few
-medicines, an appointment, a scanned report already added) so the app
-isn't empty on first open.
-
-### Key features checklist (what to look for in the demo)
-- [ ] Scan a prescription → AI extracts medicines → user confirms before saving
-- [ ] Medicine reminder fires as an alarm-style notification at the scheduled time
-- [ ] Upload a lab report → AI generates a plain-language summary
-- [ ] Chatbot answers a question using the patient's real medicines/appointments/reports
-- [ ] Chatbot proposes adding a medicine/appointment → user must confirm before it saves
-- [ ] Login on a second device pulls the same data down (cloud sync)
-- [ ] Forgot-password flow sends a real reset code by email
-- [ ] Dark mode and language switch apply across the whole app
-- [ ] Adding a medicine that interacts with an existing one shows a safety warning
-- [ ] Profile → Emergency Medical Card generates a downloadable PDF
-- [ ] "Find doctors" on the home screen returns nearby, well-reviewed doctors
-
----
-
 ## What's included
 
 ```
@@ -174,7 +109,7 @@ which lives in `backend/server.js` — never inside the app. Until deployed:
    - `EMAIL_USER` / `EMAIL_PASS` = optional, for forgot-password emails to
      actually send (see below) — leave blank during testing; reset codes
      will just print to Render's logs instead.
-   - `GOOGLE_MAPS_API_KEY` = optional, only needed for the "Find nearby
+   - `SERPAPI_API_KEY` = optional, only needed for the "Find nearby
      doctors" feature — see below.
 7. Deploy. Render gives you a URL like `https://sathi-backend.onrender.com`.
 8. Open `lib/services/ai_backend_service.dart` and replace:
@@ -191,22 +126,34 @@ after a while can take 20–30 seconds. Normal, not a bug.)
 
 Lets a patient describe how they're feeling (or pick a specialty
 directly) and see nearby doctors — filtered to ones with a good rating
-and enough reviews to trust, using their phone's GPS location:
+and enough reviews to trust, using their phone's GPS location. Place data
+comes from **SerpApi's Google Maps engine** (it replaced the old Google
+Places integration, so there's no Google Cloud project or billing account
+to set up).
 
-1. In [Google Cloud Console](https://console.cloud.google.com), create/select
-   a project and enable the **Places API**.
-2. Create an API key under APIs & Services → Credentials, and restrict it
-   to the Places API for safety.
-3. Set `GOOGLE_MAPS_API_KEY` in the backend's environment (see step 6
-   above). Optional: tune `DOCTOR_MIN_RATING` / `DOCTOR_MIN_REVIEWS` (see
-   `.env.example`) — these control what counts as "good reviews /
-   experienced" before a doctor is shown at all.
+1. Create an account at [serpapi.com](https://serpapi.com) and copy your
+   API key from serpapi.com/manage-api-key.
+2. Set `SERPAPI_API_KEY` in the backend's environment (see step 6 above).
+   You can delete the old `GOOGLE_MAPS_API_KEY` variable.
+3. Optional tuning (see `.env.example`): `DOCTOR_MIN_RATING` /
+   `DOCTOR_MIN_REVIEWS` control what counts as "good reviews /
+   experienced" before a doctor is shown at all, and
+   `SERPAPI_CACHE_MINUTES` controls how long identical searches are
+   served from memory.
 4. The specialist-matching step reuses the same Gemini client/quota as
    the rest of the app (see `backend/ai.js`) — no extra AI setup needed.
+5. Run `flutter pub get` — the results map uses `flutter_map` and
+   `latlong2` (OpenStreetMap tiles; the map is only a display layer, all
+   place data is from SerpApi).
 
-Without `GOOGLE_MAPS_API_KEY` set, the "Find doctors" button still opens
-but shows a clear setup error instead of results — every other feature
-keeps working normally.
+**Quota:** every SerpApi plan has a monthly search allowance. A fresh
+search costs 1 search; opening a doctor's details sheet costs up to 2
+more (place + reviews); changing a filter or sort, or repeating a search
+near the same spot, is served from the backend cache and costs 0.
+
+Without `SERPAPI_API_KEY` set, the "Find doctors" button still opens but
+shows a clear setup error instead of results — every other feature keeps
+working normally.
 
 ### Setting up the AI phone-call booking feature (optional)
 
@@ -345,11 +292,18 @@ dictate instead of typing.
 From the home screen, describe how you're feeling (e.g. "chest pain and
 shortness of breath") or pick a specialty chip directly. The backend maps
 your description to one specialist category (never a diagnosis — see the
-comments in `backend/doctors.js`), then searches Google Places around
-your device's current location. Only doctors that meet a minimum rating
-and review count are ever shown, so the list stays to well-reviewed,
-established practices — each result has one-tap "Directions" and "Call"
-buttons. See "Setting up 'Find nearby doctors'" above to enable it.
+comments in `backend/doctors.js`), then searches Google Maps (via
+SerpApi) around your device's current location. Only doctors that meet a
+minimum rating and review count are ever shown. Each result shows
+distance, live open/closed status, phone, and one-tap "Directions" and
+"Call" buttons. You can also:
+- **Sort** by best match (rating weighted by review count, plus distance),
+  nearest, top rated, or most reviewed.
+- **Filter** to open now, has a phone number, or 4.5+ stars.
+- Switch between **list and map** views (a pin per doctor).
+- Tap a doctor for **full weekly hours, website and top reviews**.
+- **Load more** results, or widen the search radius.
+See "Setting up 'Find nearby doctors'" above to enable it.
 
 ### Emergency Medical Card
 From your Profile, generate a one-page card with your blood group,

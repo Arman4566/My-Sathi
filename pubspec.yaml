@@ -64,6 +64,11 @@ dependencies:
   geolocator: ^13.0.1
   url_launcher: ^6.3.0
 
+  # Map view for the doctor results (SerpApi supplies the places and their
+  # coordinates; flutter_map draws OpenStreetMap tiles with a pin per doctor).
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
